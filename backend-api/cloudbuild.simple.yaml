@@ -1,0 +1,11 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'southamerica-east1-docker.pkg.dev/sentinela-ai-prod-202511301021/sentinela-backend/backend:simple'
+      - '-f'
+      - 'Dockerfile.simple'
+      - '.'
+images:
+  - 'southamerica-east1-docker.pkg.dev/sentinela-ai-prod-202511301021/sentinela-backend/backend:simple'

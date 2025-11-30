@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Copiar apenas dependências mínimas
+RUN pip install --no-cache-dir fastapi==0.109.0 uvicorn==0.27.0
+
+# Copiar código simplificado
+COPY main_simple.py main.py
+
+# Cloud Run expects the container to listen on port defined by PORT env var (default 8080)
+CMD exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}

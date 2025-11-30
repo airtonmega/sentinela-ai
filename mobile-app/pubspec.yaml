@@ -1,0 +1,62 @@
+name: sentinela_mobile
+description: Sentinela AI - Security Monitoring App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+  
+  # Supabase
+  supabase_flutter: ^2.3.0
+  
+  # UI Components
+  cupertino_icons: ^1.0.2
+  google_fonts: ^6.1.0
+  flutter_svg: ^2.0.9
+  
+  # Video Player
+  video_player: ^2.8.1
+  chewie: ^1.7.4
+  
+  # Push Notifications - TEMPORARIAMENTE DESABILITADO (conflito de versão)
+  # firebase_core: ^2.32.0
+  # firebase_messaging: ^14.7.10
+  # flutter_local_notifications: ^16.3.3
+  
+  # Networking & HTTP
+  http: ^1.1.2
+  dio: ^5.4.0
+  
+  # Utils
+  intl: ^0.18.1
+  cached_network_image: ^3.3.0
+  logger: ^2.4.0
+  
+  # Error Tracking
+  sentry_flutter: ^7.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  riverpod_generator: ^2.6.2
+  build_runner: ^2.4.13
+  riverpod_lint: ^2.6.2
+  custom_lint: ^0.7.0
+  mockito: ^5.4.4
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+

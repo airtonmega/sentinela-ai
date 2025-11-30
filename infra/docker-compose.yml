@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Mosquitto MQTT Broker
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: sentinela_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001" # WebSocket (opcional)
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+    networks:
+      - sentinela-net
+
+  # Zigbee2MQTT
+  zigbee2mqtt:
+    image: koenkk/zigbee2mqtt:latest
+    container_name: sentinela_zigbee2mqtt
+    depends_on:
+      - mqtt
+    volumes:
+      - ./zigbee2mqtt/data:/app/data
+      - /run/udev:/run/udev:ro
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0 # Porta do adaptador Zigbee (ajustar se necessário)
+    environment:
+      - TZ=America/Sao_Paulo
+    restart: unless-stopped
+    networks:
+      - sentinela-net
+
+  # Sentinela Edge Node
+  edge-node:
+    build:
+      context: ../edge-node
+      dockerfile: Dockerfile
+    container_name: sentinela_edge_node
+    depends_on:
+      - mqtt
+    volumes:
+      - ../edge-node/models:/app/models
+      - ./edge-node-data:/app/data
+    env_file:
+      - ../edge-node/.env
+    environment:
+      - MQTT_BROKER=mqtt # Nome do serviço
+      - MQTT_PORT=1883
+    restart: unless-stopped
+    networks:
+      - sentinela-net
+    # Caso precise acessar dispositivos de vídeo locais:
+    # devices:
+    #   - /dev/video0:/dev/video0
+
+networks:
+  sentinela-net:
+    driver: bridge

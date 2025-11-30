@@ -1,0 +1,18 @@
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+supabase==2.3.0
+python-dotenv==1.0.1
+pydantic==2.6.0
+python-multipart==0.0.9
+
+# Optional: Only needed for full AI features
+# Uncomment when Vertex AI is needed
+# google-cloud-aiplatform==1.38.1
+
+# Optional: Only needed for FCM
+# Uncomment when Firebase is configured
+# firebase-admin==6.4.0
+
+# Optional: Only needed for MQTT IoT
+# Uncomment when MQTT is needed
+# paho-mqtt==2.0.0

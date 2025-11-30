@@ -1,0 +1,144 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop, staging]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  GCP_REGION: southamerica-east1
+  SERVICE_NAME: sentinela-backend
+
+jobs:
+  # ============================================================================
+  # Backend Tests & Deploy
+  # ============================================================================
+  backend:
+    name: Backend API
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        working-directory: ./backend-api
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov black flake8
+      
+      - name: Code formatting check
+        working-directory: ./backend-api
+        run: black --check .
+      
+      - name: Linting
+        working-directory: ./backend-api
+        run: flake8 . --max-line-length=100 --extend-ignore=E203,W503
+      
+      - name: Run tests
+        working-directory: ./backend-api
+        run: pytest --cov=. --cov-report=xml
+      
+      - name: Authenticate to Google Cloud
+        if: github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      
+      - name: Set up Cloud SDK
+        if: github.ref == 'refs/heads/main'
+        uses: google-github-actions/setup-gcloud@v2
+      
+      - name: Build and push Docker image
+        if: github.ref == 'refs/heads/main'
+        working-directory: ./backend-api
+        run: |
+          gcloud builds submit \
+            --tag=${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/sentinela-docker/${{ env.SERVICE_NAME }}:${{ github.sha }} \
+            --tag=${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/sentinela-docker/${{ env.SERVICE_NAME }}:latest
+      
+      - name: Deploy to Cloud Run
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gcloud run deploy ${{ env.SERVICE_NAME }} \
+            --image=${{ env.GCP_REGION }}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/sentinela-docker/${{ env.SERVICE_NAME }}:${{ github.sha }} \
+            --platform=managed \
+            --region=${{ env.GCP_REGION }} \
+            --allow-unauthenticated
+  
+  # ============================================================================
+  # Mobile App Build
+  # ============================================================================
+  mobile:
+    name: Mobile App (Flutter)
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+      
+      - name: Install dependencies
+        working-directory: ./mobile-app
+        run: flutter pub get
+      
+      - name: Run analyzer
+        working-directory: ./mobile-app
+        run: flutter analyze
+      
+      - name: Run tests
+        working-directory: ./mobile-app
+        run: flutter test
+      
+      - name: Build Android APK
+        if: github.ref == 'refs/heads/main'
+        working-directory: ./mobile-app
+        run: |
+          flutter build apk --release \
+            --dart-define=ENV=production \
+            --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+            --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+      
+      - name: Upload APK artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: mobile-app/build/app/outputs/flutter-apk/app-release.apk
+  
+  # ============================================================================
+  # Security Scan
+  # ============================================================================
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+      
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: 'trivy-results.sarif'

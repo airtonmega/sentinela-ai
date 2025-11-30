@@ -1,0 +1,7 @@
+.supabase-credentials.md
+sa-key-*.json
+firebase-sa-key.json
+.env
+*.key
+*.pem
+gcp-config.env
